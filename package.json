@@ -1,0 +1,25 @@
+{
+  "name": "pandora-flight",
+  "private": true,
+  "version": "0.1.0",
+  "description": "潘朵拉・保衛聖樹：打開網頁就能玩的 3D 空戰（非營利個人展示）",
+  "type": "module",
+  "engines": {
+    "node": "^22.12.0 || >=24.0.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "@types/three": "^0.188.0",
+    "typescript": "^5.9.3",
+    "vite": "^8.0.0"
+  }
+}
