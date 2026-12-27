@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>潘朵拉・保衛聖樹｜打開網頁就能玩的 3D 空戰</title>
+    <meta name="description" content="騎上靈鳥飛越浮空群山，用能量箭與衝刺撞擊擊退 3 波敵機，守住靈魂聖樹。手機、電腦打開網頁就能玩，免下載、免登入。" />
+    <meta name="theme-color" content="#050826" />
+    <!-- 社群分享卡片：圖片必須是完整網址，臉書與 Threads 才抓得到 -->
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="zh_TW" />
+    <meta property="og:site_name" content="潘朵拉・保衛聖樹" />
+    <meta property="og:title" content="潘朵拉・保衛聖樹｜打開網頁就能玩的 3D 空戰" />
+    <meta property="og:description" content="騎上靈鳥飛越浮空群山，用能量箭與衝刺撞擊擊退 3 波敵機，守住靈魂聖樹。手機、電腦都能玩，免下載、免登入。" />
+    <meta property="og:url" content="https://aster-life.github.io/pandora-flight/" />
+    <meta property="og:image" content="https://aster-life.github.io/pandora-flight/og-cover.jpg" />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="720" />
+    <meta property="og:image:alt" content="納美人騎著靈鳥，在黃昏的浮空山間瞄準敵機" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M4 34 L32 22 L60 34 L32 30 Z' fill='%233ff4ff'/%3E%3C/svg%3E" />
+    <script>
+      // 畫面一出來就是對的操作說明，不必等主程式載完才從鍵盤版換成觸控版（之後由 touchMode.ts 接手）
+      document.documentElement.classList.toggle('touch', matchMedia('(pointer: coarse)').matches);
+    </script>
+    <script type="module" crossorigin src="./assets/index-puwOAFWw.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/three-B0w11QTB.js">
+    <link rel="stylesheet" crossorigin href="./assets/index-wgpzlkVy.css">
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="scene" aria-label="3D 空戰畫面"></canvas>
+
+      <div id="hud" class="hud" hidden>
+        <div id="hud-damage" class="damage" aria-hidden="true"></div>
+
+        <div class="hud-top">
+          <div class="hud-stats">
+            <div class="stat"><span class="label">波次</span><span id="hud-wave" class="value">第 1／3 波</span></div>
+            <div class="stat"><span class="label">剩餘敵機</span><span id="hud-enemies" class="value">2 架</span></div>
+            <div class="stat"><span class="label">時間</span><span id="hud-time" class="value">0:00.0</span></div>
+          </div>
+          <p id="hud-goal" class="goal-line"></p>
+        </div>
+
+        <div class="score-box">
+          <div class="score-line">
+            <span><span class="label">難度</span><span id="hud-difficulty" class="value">標準</span></span>
+            <span><span class="label">積分</span><span id="hud-score" class="value">0</span></span>
+          </div>
+          <div id="hud-combo" class="combo" role="status" hidden>
+            <span class="combo-text">連段 <b id="hud-combo-count">×2</b></span>
+            <span class="bar"><span id="hud-combo-bar" class="fill"></span></span>
+          </div>
+        </div>
+
+        <div class="tree-status">
+          <div id="hud-tree" class="tree-meter" role="meter" aria-label="聖樹血量" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+            <div class="tree-head"><span class="label">靈魂聖樹</span><span id="hud-tree-hp" class="value">100%</span></div>
+            <div class="bar"><div id="hud-tree-bar" class="fill"></div></div>
+          </div>
+          <p id="hud-tree-alert" class="tree-alert" role="status" hidden>聖樹遭受攻擊！</p>
+        </div>
+
+        <div id="hud-reticle" class="reticle" aria-hidden="true" hidden></div>
+        <div id="hud-lock" class="lock" aria-hidden="true" hidden>
+          <i></i><i></i><i></i><i></i>
+          <b id="hud-lock-leader" class="lock-leader"></b>
+          <span id="hud-lock-label" class="lock-label"></span>
+        </div>
+        <div class="edges">
+          <div id="hud-edge" class="edge-guide" aria-hidden="true" hidden>
+            <svg class="edge-arrow" viewBox="0 0 40 40" width="44" height="44"><path d="M6 7 L36 20 L6 33 L14 20 Z" /></svg>
+            <span class="edge-label"></span>
+          </div>
+        </div>
+        <div id="hud-toast" class="toast" aria-live="polite"></div>
+        <div id="hud-boundary" class="boundary" role="status" hidden>已接近航域邊界，正在引導回航⋯</div>
+
+        <div class="hud-bottom">
+          <div class="pilot">
+            <div class="pilot-row">
+              <span class="label">護盾</span>
+              <div id="hud-shields" class="shields" role="img" aria-label="護盾剩 3 格"></div>
+              <span class="speed"><span id="hud-speed" class="value">0</span><span class="unit">km/h</span></span>
+            </div>
+            <span class="label">衝刺能量</span>
+            <div class="bar"><div id="hud-boost" class="fill"></div></div>
+          </div>
+          <div class="keys">
+            <span><kbd>W</kbd><kbd>S</kbd> 爬升／俯衝</span>
+            <span><kbd>A</kbd><kbd>D</kbd> 轉彎</span>
+            <span><kbd>F</kbd>／左鍵 射箭</span>
+            <span><kbd>Space</kbd> 衝刺撞擊</span>
+            <span><kbd>R</kbd> 重來</span>
+          </div>
+        </div>
+
+        <!-- 手機與平板才顯示的虛擬控制 -->
+        <div class="touch-pads">
+          <div id="touch-stick" class="stick-zone" role="img" aria-label="飛行搖桿：上推爬升、下拉俯衝、左右轉彎">
+            <div class="stick-base"><div class="stick-knob"></div></div>
+          </div>
+          <button id="touch-boost" class="touch-button boost" type="button" tabindex="-1">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4l7 8-7 8M12 4l7 8-7 8" /></svg>衝刺
+          </button>
+          <button id="touch-fire" class="touch-button fire" type="button" tabindex="-1">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L20 4M13 4h7v7M7 17H3M7 17v4M11 13H7M11 13v4" /></svg>射箭
+          </button>
+        </div>
+      </div>
+
+      <div class="toggles">
+        <button id="btn-mute" class="toggle" type="button" aria-pressed="false" title="靜音（M）">🔊 <span class="toggle-text">音效開</span></button>
+        <button id="btn-invert" class="toggle" type="button" aria-pressed="false" title="反轉上下操作">⇅ <span class="toggle-text">上下：一般</span></button>
+        <button id="btn-quality" class="toggle" type="button" title="切換畫質">畫質<span class="colon">：</span><b id="quality-now">高</b></button>
+        <button id="btn-restart" class="toggle" type="button" title="重來">↻ <span class="toggle-text">重來</span></button>
+      </div>
+
+      <section id="start-panel" class="panel start-panel" aria-labelledby="start-title">
+        <div class="panel-main">
+          <p class="eyebrow">潘朵拉浮空山</p>
+          <h1 id="start-title">保衛靈魂聖樹！</h1>
+          <p id="start-goal" class="start-goal">擊落 3 波共 9 架敵機，守住靈魂聖樹</p>
+          <div id="difficulty" class="difficulty" role="group" aria-labelledby="difficulty-label">
+            <span id="difficulty-label" class="difficulty-label">選擇難度</span>
+            <div class="difficulty-options">
+              <button type="button" data-difficulty="casual" aria-pressed="false">休閒</button>
+              <button type="button" data-difficulty="standard" aria-pressed="true">標準</button>
+              <button type="button" data-difficulty="ace" aria-pressed="false">王牌</button>
+            </div>
+            <p class="difficulty-summary" aria-live="polite"></p>
+          </div>
+          <div id="quality" class="quality" role="group" aria-labelledby="quality-label">
+            <span id="quality-label" class="quality-label">畫質</span>
+            <div class="quality-options">
+              <button type="button" data-quality="high" aria-pressed="false">高畫質</button>
+              <button type="button" data-quality="saver" aria-pressed="false">省電流暢</button>
+            </div>
+          </div>
+        </div>
+        <div class="panel-side">
+          <button id="btn-start" class="primary" type="button" disabled>載入中⋯</button>
+          <dl class="controls">
+            <div><dt>飛行轉向</dt><dd><kbd>WASD</kbd><kbd>方向鍵</kbd></dd></div>
+            <div><dt>鎖定射箭</dt><dd><kbd>F</kbd><kbd>左鍵</kbd></dd></div>
+            <div><dt>衝刺撞擊</dt><dd><kbd>Space</kbd></dd></div>
+            <div><dt>重來・靜音</dt><dd><kbd>R</kbd><kbd>M</kbd></dd></div>
+          </dl>
+          <dl class="touch-guide">
+            <div><dt>飛行轉向</dt><dd>左下搖桿</dd></div>
+            <div><dt>鎖定射箭</dt><dd>右下射箭鈕</dd></div>
+            <div><dt>衝刺撞擊</dt><dd>右下衝刺鈕</dd></div>
+            <div><dt>重來・靜音</dt><dd>右上按鈕</dd></div>
+          </dl>
+          <details id="how-to" class="how-to">
+            <summary>玩法與補給說明</summary>
+            <ul>
+              <li class="lose">聖樹或護盾歸零就失敗</li>
+              <li class="threat">紅色箭頭指向畫面外的敵機</li>
+              <li class="supply">青綠光點可補護盾與能量</li>
+              <li class="stream">飛進青色氣流免費加速</li>
+            </ul>
+          </details>
+          <p class="credit">非營利個人展示試玩｜部分 3D 模型以 Tripo 製作</p>
+        </div>
+      </section>
+
+      <section id="victory-panel" class="panel result-panel" aria-labelledby="victory-title" hidden>
+        <div class="panel-main">
+          <p class="eyebrow">敵軍全數擊退</p>
+          <h2 id="victory-title">聖樹守住了！</h2>
+          <dl class="results">
+            <div class="wide"><dt>戰鬥積分</dt><dd id="win-score">-</dd></div>
+            <div><dt>難度</dt><dd id="win-difficulty">-</dd></div>
+            <div><dt>最高連段</dt><dd id="win-combo">-</dd></div>
+            <div><dt>通關時間</dt><dd id="win-time">-</dd></div>
+            <div><dt>剩餘聖樹血量</dt><dd id="win-tree">-</dd></div>
+            <div><dt>總擊落數</dt><dd id="win-kills">-</dd></div>
+            <div><dt>衝刺撞擊</dt><dd id="win-rams">-</dd></div>
+          </dl>
+        </div>
+        <div class="panel-side">
+          <div data-difficulty-slot></div>
+          <div data-quality-slot></div>
+          <button id="btn-again" class="primary" type="button">再戰一局</button>
+          <p class="hint">或按 <kbd>R</kbd> 立刻重來</p>
+          <p class="credit">非營利個人展示試玩｜部分 3D 模型以 Tripo 製作</p>
+        </div>
+      </section>
+
+      <section id="defeat-panel" class="panel result-panel defeat" aria-labelledby="defeat-title" hidden>
+        <div class="panel-main">
+          <p class="eyebrow">防線失守</p>
+          <h2 id="defeat-title">靈魂聖樹倒下了</h2>
+          <dl class="results">
+            <div class="wide"><dt>戰鬥積分</dt><dd id="lose-score">-</dd></div>
+            <div><dt>難度</dt><dd id="lose-difficulty">-</dd></div>
+            <div><dt>最高連段</dt><dd id="lose-combo">-</dd></div>
+            <div><dt>撐到</dt><dd id="lose-wave">-</dd></div>
+            <div><dt>擊落數</dt><dd id="lose-kills">-</dd></div>
+          </dl>
+        </div>
+        <div class="panel-side">
+          <div data-difficulty-slot></div>
+          <div data-quality-slot></div>
+          <button id="btn-retry" class="primary" type="button">立刻重戰</button>
+          <p class="hint">或按 <kbd>R</kbd> 立刻重來</p>
+          <p class="credit">非營利個人展示試玩｜部分 3D 模型以 Tripo 製作</p>
+        </div>
+      </section>
+
+      <div id="webgl-error" class="panel failure" role="alert" hidden>
+        <h2>無法啟動 3D 畫面</h2>
+        <p>請在瀏覽器設定裡開啟「圖形加速」，<br />或改用最新版 Chrome、Edge、Firefox。</p>
+        <button class="primary" type="button" data-reload>重新載入</button>
+      </div>
+
+      <div id="load-error" class="panel failure" role="alert" hidden>
+        <h2>遊戲素材沒有載入完成</h2>
+        <p>可能是連線中斷，請重新載入一次。</p>
+        <button class="primary" type="button" data-reload>重新載入</button>
+      </div>
+
+      <div id="crash-error" class="panel failure" role="alert" hidden>
+        <h2>遊戲畫面沒有順利顯示</h2>
+        <p>請重新載入一次。<br />如果還是一樣，先關掉其他正在播影片的分頁。</p>
+        <button class="primary" type="button" data-reload>重新載入</button>
+      </div>
+    </div>
+    <script>
+      // 主程式下載失敗、或瀏覽器太舊看不懂時，遊戲自己的錯誤處理還沒開始運作，所以這兩件事寫在頁面裡
+      addEventListener('error', (e) => {
+        const missing = e.target.tagName === 'SCRIPT';
+        // 只管遊戲自己的檔案；瀏覽器擴充功能的腳本失敗與遊戲無關
+        if (!String(missing ? e.target.src : e.filename).startsWith(location.origin)) return;
+        if (!missing && !(e.error instanceof SyntaxError)) return;
+        document.getElementById('start-panel').hidden = true;
+        document.getElementById(missing ? 'load-error' : 'webgl-error').hidden = false;
+      }, true);
+      addEventListener('click', (e) => e.target.closest('[data-reload]') && location.reload());
+    </script>
+  </body>
+</html>
